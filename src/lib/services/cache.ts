@@ -1,15 +1,16 @@
 /**
  * Layered data cache for upstream API results.
  *
- *   1. In-isolate memory      — fastest, per Worker instance.
- *   2. Cloudflare Cache API   — shared by a data centre (no-op on workers.dev).
- *   3. Workers KV (opt-in)    — global; used for snapshots that are costly to rebuild.
+ *   1. In-isolate memory      — fastest, per Worker / function instance.
+ *   2. Cloudflare Cache API   — shared by a data centre (no-op on workers.dev and Vercel).
+ *   3. Workers KV (opt-in)    — global; used for snapshots that are costly to rebuild
+ *                               (Cloudflare only — see src/lib/platform).
  *
  * Entries are fresh for `fresh` seconds, then served while a background refresh
  * runs for another `stale` seconds. If a refresh fails, the last known value
  * (up to 24 h old) is returned and flagged `stale: true` so the UI can say so.
  */
-import { env, waitUntil } from 'cloudflare:workers';
+import { kvNamespace, waitUntil } from '@platform';
 
 interface Entry<T> {
   v: T;
@@ -81,9 +82,7 @@ async function edgePut(key: string, e: Entry<unknown>) {
   }
 }
 
-function kv(): KVNamespace | undefined {
-  return (env as unknown as { LIVE_AQI_KV?: KVNamespace }).LIVE_AQI_KV;
-}
+const kv = kvNamespace;
 
 async function kvGet<T>(key: string): Promise<Entry<T> | undefined> {
   try {

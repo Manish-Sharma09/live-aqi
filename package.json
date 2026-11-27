@@ -19,7 +19,9 @@
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.7",
+    "@astrojs/vercel": "^11.0.22",
     "@tailwindcss/vite": "^4.3.5",
+    "@vercel/functions": "^3.11.4",
     "astro": "^7.4.11",
     "maplibre-gl": "^6.18.0",
     "tailwindcss": "^4.3.5",

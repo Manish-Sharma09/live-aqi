@@ -1,0 +1,6 @@
+# Local secrets and build state that must not be uploaded to Vercel.
+.dev.vars
+.dev.vars.*
+.wrangler/
+dist/
+.astro/

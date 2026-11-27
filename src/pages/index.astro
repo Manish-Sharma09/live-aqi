@@ -14,6 +14,7 @@ import { defaultPlace, getWorldSnapshot, resolveLocationToken, type Snapshot } f
 import { formatHour, relativeTime } from '../lib/format';
 import { skyTheme } from '../lib/theme';
 import { HOME_FAQ, faqJsonLd } from '../lib/content/home-faq';
+import { requestCoordinates } from '@platform';
 
 export const prerender = false;
 
@@ -23,11 +24,9 @@ let place: Place | null = await resolveLocationToken(token).catch(() => null);
 let source: LocationSource = token?.startsWith('g:') ? 'precise' : 'saved';
 
 if (!place) {
-  const cf = Astro.request.cf as { latitude?: string; longitude?: string } | undefined;
-  const lat = Number(cf?.latitude);
-  const lon = Number(cf?.longitude);
-  if (cf?.latitude && cf?.longitude && Number.isFinite(lat) && Number.isFinite(lon)) {
-    const near = nearestCity(lat, lon);
+  const coords = requestCoordinates(Astro.request);
+  if (coords) {
+    const near = nearestCity(coords.lat, coords.lon);
     if (near && near.distanceKm < 150) {
       place = cityToPlace(near.city);
       source = 'network';

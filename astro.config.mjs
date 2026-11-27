@@ -2,23 +2,36 @@
 import { defineConfig, envField, fontProviders } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
 import { cacheCloudflare } from '@astrojs/cloudflare/cache';
+import vercel from '@astrojs/vercel';
+import { cacheVercel } from '@astrojs/vercel/cache';
 import tailwindcss from '@tailwindcss/vite';
+// The app is type-checked against Workers types, not Node's, so Node APIs are untyped here.
+// @ts-expect-error -- Node built-in without type definitions in this project
+import { fileURLToPath } from 'node:url';
+
+// Deploy target: Cloudflare Workers (default) or Vercel. Vercel sets VERCEL=1 during
+// its builds; set DEPLOY_TARGET=vercel to build the Vercel output locally.
+const buildEnv = /** @type {Record<string, string | undefined>} */ (/** @type {any} */ (globalThis).process.env);
+const target = buildEnv.DEPLOY_TARGET ?? (buildEnv.VERCEL ? 'vercel' : 'cloudflare');
+const onVercel = target === 'vercel';
 
 // https://astro.build/config
 export default defineConfig({
   site: 'https://live-aqi.com',
   trailingSlash: 'never',
 
-  adapter: cloudflare({
-    // The site does not transform raster images at runtime, so no Images binding is needed.
-    imageService: 'passthrough',
-  }),
+  adapter: onVercel
+    ? vercel()
+    : cloudflare({
+        // The site does not transform raster images at runtime, so no Images binding is needed.
+        imageService: 'passthrough',
+      }),
 
   // Astro sessions are not used; skip provisioning a session KV namespace.
   session: false,
 
-  // Route caching: pages opt in with `Astro.cache.set(...)`; Cloudflare's edge honours it.
-  cache: { provider: cacheCloudflare() },
+  // Route caching: pages opt in with `Astro.cache.set(...)`; the host's CDN honours it.
+  cache: { provider: onVercel ? cacheVercel() : cacheCloudflare() },
 
   env: {
     validateSecrets: false,
@@ -58,6 +71,12 @@ export default defineConfig({
 
   vite: {
     plugins: [tailwindcss()],
+    // Host-specific runtime hooks (KV, waitUntil, visitor location): src/lib/platform.
+    resolve: {
+      alias: {
+        '@platform': fileURLToPath(new URL(`./src/lib/platform/${onVercel ? 'vercel' : 'cloudflare'}.ts`, import.meta.url)),
+      },
+    },
     // Emit JSON imports (the ~1.5 MB city list) as JSON.parse("…") rather than a JS
     // object literal: much faster to parse on every Worker cold start.
     json: { stringify: true },

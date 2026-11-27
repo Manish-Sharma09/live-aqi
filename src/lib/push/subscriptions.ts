@@ -8,7 +8,7 @@
  * means the sweep can queue the text, push, and only then save the new alert
  * state, without two writes to one key inside KV's one-write-per-second limit.
  */
-import { env } from 'cloudflare:workers';
+import { kvNamespace } from '@platform';
 import type { AlertKind, AlertState } from '../aqi/alert-copy';
 
 export interface AlertPrefs {
@@ -41,7 +41,7 @@ export interface StoredSubscription {
 }
 
 export function kvStore(): KVNamespace | null {
-  return (env as unknown as { LIVE_AQI_KV?: KVNamespace }).LIVE_AQI_KV ?? null;
+  return kvNamespace() ?? null;
 }
 
 export async function subscriptionId(endpoint: string): Promise<string> {

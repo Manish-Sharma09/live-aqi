@@ -68,6 +68,22 @@ After the custom domain works:
 The **Workers Paid** plan is recommended: building the ~300-city world snapshot takes more CPU than the free plan’s
 10 ms limit, and KV writes on the free plan are capped at 1,000/day.
 
+## Deploy (Vercel)
+
+The same code also builds for Vercel: `astro.config.mjs` switches to `@astrojs/vercel` when `VERCEL=1` (set by
+Vercel's builds) or `DEPLOY_TARGET=vercel`, and `@platform` resolves to `src/lib/platform/vercel.ts` instead of the
+Cloudflare hooks. The Vercel project `live-aqi` is linked to this repo, so a push to `main` deploys to production.
+
+```sh
+DEPLOY_TARGET=vercel npm run build   # optional: check the Vercel build locally
+vercel deploy                        # preview;  vercel deploy --prod  for production
+```
+
+Not available on Vercel (Cloudflare-only bindings): Workers KV (data caches stay per-instance memory), the
+per-IP `/api/*` rate limiter (use a Vercel Firewall rate-limit rule instead), and the 30-minute cron, so
+**Web Push alerts stay off** — leave `VAPID_*` unset there and the alerts page reports them as unavailable.
+`*.vercel.app` responses carry `X-Robots-Tag: noindex, nofollow` (`src/middleware.ts`).
+
 ## Data & standards
 
 - **Air quality:** Open-Meteo, serving CAMS forecasts (≈11 km Europe, ≈45 km global). Hourly concentrations of
